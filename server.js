@@ -7,28 +7,28 @@ const app = express();
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(express.static("public"));
 
-/* Railway MySQL connection */
+/* Database connection (local OR Railway cloud) */
 
 const db = mysql.createConnection({
-  host: process.env.mysql.railway.internal,
-  user: process.env.root,
-  password: process.env.aPgCibxhVFMobuXqbYoxTipbIxQTeinE,
-  database: process.env.railway,
-  port: process.env.MYSQLPORT
+  host: process.env.MYSQLHOST || "localhost",
+  user: process.env.MYSQLUSER || "root",
+  password: process.env.MYSQLPASSWORD || "8484",
+  database: process.env.MYSQLDATABASE || "login_system",
+  port: process.env.MYSQLPORT || 3306
 });
 
-/* Connect Database */
+/* Connect to database */
 
 db.connect((err) => {
   if (err) {
-    console.log("Database error:", err);
+    console.log("Database connection failed:", err);
   } else {
     console.log("MySQL Connected");
   }
 });
 
 
-/* SIGNUP */
+/* ================= SIGNUP ================= */
 
 app.post("/signup", (req, res) => {
 
@@ -36,27 +36,28 @@ app.post("/signup", (req, res) => {
 
   const checkUser = "SELECT * FROM users WHERE email=?";
 
-  db.query(checkUser,[email],(err,result)=>{
+  db.query(checkUser, [email], (err, result) => {
 
-    if(err){
+    if (err) {
       console.log(err);
       return res.send("Database error");
     }
 
-    if(result.length > 0){
+    if (result.length > 0) {
       res.send("Email already registered");
-    }
-    else{
+    } else {
 
       const sql = "INSERT INTO users (name,email,password) VALUES (?,?,?)";
 
-      db.query(sql,[name,email,password],(err,result)=>{
-        if(err){
+      db.query(sql, [name, email, password], (err, result) => {
+
+        if (err) {
           console.log(err);
           return res.send("Signup error");
         }
 
         res.redirect("/login.html");
+
       });
 
     }
@@ -66,7 +67,7 @@ app.post("/signup", (req, res) => {
 });
 
 
-/* LOGIN */
+/* ================= LOGIN ================= */
 
 app.post("/login", (req, res) => {
 
@@ -74,17 +75,16 @@ app.post("/login", (req, res) => {
 
   const sql = "SELECT * FROM users WHERE email=? AND password=?";
 
-  db.query(sql,[email,password],(err,result)=>{
+  db.query(sql, [email, password], (err, result) => {
 
-    if(err){
+    if (err) {
       console.log(err);
       return res.send("Login error");
     }
 
-    if(result.length > 0){
+    if (result.length > 0) {
       res.redirect("/dashboard.html");
-    }
-    else{
+    } else {
       res.send("Invalid Email or Password");
     }
 
@@ -93,10 +93,11 @@ app.post("/login", (req, res) => {
 });
 
 
-/* Server */
+/* ================= SERVER ================= */
 
 const PORT = process.env.PORT || 3000;
 
 app.listen(PORT, () => {
   console.log("Server running on port " + PORT);
 });
+
